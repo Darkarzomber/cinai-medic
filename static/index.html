@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Médico - Cinai Medic</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0d0d; color: #f3f4f6; font-family: system-ui, sans-serif; overflow-x: hidden; }
+        .view { display: none !important; }
+        .view.active { display: block !important; }
+        #login-view.active { display: flex !important; }
+        input, select, textarea { background-color: #121212 !important; border: 1px solid #27272a !important; color: #e4e4e7 !important; border-radius: 0.5rem; padding: 0.75rem 1rem; width: 100%; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #0090FF !important; }
+        label { font-size: 0.875rem; font-weight: 600; color: #f3f4f6; margin-bottom: 0.5rem; display: block; }
+        .btn-primary { background-color: #0090FF; color: white; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; transition: background 0.2s; display: inline-flex; justify-content: center; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .btn-primary:hover { background-color: #0077d4; }
+        .nav-link { color: #a1a1aa; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; }
+        .nav-link:hover, .nav-link.active-nav { color: #ffffff; }
+        .card-dark { background-color: #161616; border: 1px solid #27272a; border-radius: 1rem; }
+        .module-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .module-card:hover { transform: translateY(-6px); border-color: #0090FF; box-shadow: 0 12px 30px -10px rgba(0, 144, 255, 0.25); }
+        .icon-box { transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .module-card:hover .icon-box { transform: scale(1.15) rotate(-6deg) skewX(-2deg); }
+        .module-card i { transition: all 0.3s ease; }
+        .module-card:hover i { color: #ffffff; text-shadow: 0 0 15px rgba(255, 255, 255, 0.9); }
+        .calendar-grid div { aspect-ratio: 1; border: 1px solid #27272a; border-radius: 0.5rem; padding: 0.5rem; background-color: #121212; display: flex; align-items: flex-start; transition: border 0.2s; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="login-view" class="view active h-screen flex justify-center items-center p-4 bg-cover" style="background-image: linear-gradient(rgba(0,0,0,0.9), rgba(0,0,0,0.9)), url('https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=2053');">
+        <div class="card-dark p-8 text-center max-w-sm w-full shadow-2xl">
+            <i class="fa-solid fa-file-prescription text-5xl text-[#0090FF] mb-4"></i>
+            <h1 class="text-2xl font-bold mb-6">Cinai Medic Portal</h1>
+            <input type="email" id="login-email" placeholder="Correo" class="mb-4">
+            <input type="password" id="login-password" placeholder="Contraseña" class="mb-2">
+            <p id="login-error" class="text-red-500 text-sm hidden mb-4 font-semibold text-left">Correo o contraseña incorrectos</p>
+            <button onclick="handleLogin()" class="btn-primary w-full mt-2">Ingresar</button>
+        </div>
+    </div>
+    <nav id="main-nav" class="hidden border-b border-zinc-800 bg-[#0d0d0d] px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-3 text-xl font-bold text-white"><i class="fa-solid fa-staff-snake text-[#0090FF]"></i> Cinai Medic</div>
+            <div id="nav-doctor-links" class="hidden md:flex gap-2">
+                <a id="nav-doc-inicio" onclick="switchView('home-view', this)" class="nav-link active-nav"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a id="nav-doc-plantillas" onclick="switchView('templates-view', this)" class="nav-link"><i class="fa-solid fa-file-lines"></i> Plantillas</a>
+                <a id="nav-doc-generar" onclick="switchView('generator-view', this)" class="nav-link"><i class="fa-solid fa-clipboard-list"></i> Generar</a>
+                <a id="nav-doc-historial" onclick="switchView('history-view', this)" class="nav-link"><i class="fa-solid fa-clock-rotate-left"></i> Historial</a>
+                <a id="nav-doc-agenda" onclick="switchView('agenda-view', this)" class="nav-link"><i class="fa-regular fa-calendar"></i> Agenda</a>
+                <a id="nav-doc-perfil" onclick="switchView('profile-view', this)" class="nav-link"><i class="fa-solid fa-gear"></i> Perfil</a>
+            </div>
+            <div id="nav-patient-links" class="hidden gap-2">
+                <a id="nav-pat-inicio" onclick="switchView('home-view', this)" class="nav-link active-nav"><i class="fa-solid fa-house"></i> Inicio</a>
+                <a id="nav-pat-historial" onclick="switchView('patient-history-view', this)" class="nav-link"><i class="fa-solid fa-file-prescription"></i> Mis Recetas</a>
+                <a id="nav-pat-agenda" onclick="switchView('patient-agenda-view', this)" class="nav-link"><i class="fa-regular fa-calendar-check"></i> Mis Citas</a>
+            </div>
+        </div>
+        <div class="flex items-center gap-6 text-zinc-400"><a onclick="logout()" class="flex items-center gap-2 hover:text-white cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i> Salir</a></div>
+    </nav>
+    <div id="app-container" class="hidden p-8 max-w-7xl mx-auto">
+        <div id="home-view" class="view active">
+            <div class="text-center mb-12 border-b border-zinc-800 pb-8 mt-4"><h2 class="text-5xl font-bold text-[#0090FF] mb-2" id="dash-title">Cinai Medic</h2><p class="text-xl text-zinc-300" id="welcome-msg">Bienvenido</p></div>
+            <div id="doctor-menu" class="hidden grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                <button onclick="switchView('templates-view', document.getElementById('nav-doc-plantillas'))" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-fuchsia-500 to-pink-500 shadow-lg"><i class="fa-solid fa-file-invoice text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Plantillas</h3><p class="text-zinc-400 text-sm">Cree y gestione plantillas</p></button>
+                <button onclick="switchView('generator-view', document.getElementById('nav-doc-generar'))" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-emerald-400 to-green-600 shadow-lg"><i class="fa-solid fa-notes-medical text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Generar Receta</h3><p class="text-zinc-400 text-sm">Crear nueva receta médica</p></button>
+                <button onclick="switchView('history-view', document.getElementById('nav-doc-historial'))" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-orange-400 to-red-500 shadow-lg"><i class="fa-solid fa-clock-rotate-left text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Historial</h3><p class="text-zinc-400 text-sm">Consulte historial general</p></button>
+                <button onclick="switchView('agenda-view', document.getElementById('nav-doc-agenda'))" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg"><i class="fa-regular fa-calendar text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Agenda</h3><p class="text-zinc-400 text-sm">Ver citas programadas</p></button>
+                <button onclick="switchView('patients-view')" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-cyan-400 to-blue-500 shadow-lg"><i class="fa-solid fa-users text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Pacientes</h3><p class="text-zinc-400 text-sm">Directorio y registro</p></button>
+                <button onclick="switchView('profile-view', document.getElementById('nav-doc-perfil'))" class="module-card card-dark p-6 text-left group"><div class="icon-box w-14 h-14 rounded-xl flex items-center justify-center mb-5 bg-gradient-to-br from-slate-500 to-slate-700 shadow-lg"><i class="fa-solid fa-gear text-white text-xl"></i></div><h3 class="text-xl font-bold mb-2">Perfil</h3><p class="text-zinc-400 text-sm">Ajustes de cuenta</p></button>
+            </div>
+            <div id="patient-menu" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+                <button onclick="switchView('patient-history-view', document.getElementById('nav-pat-historial'))" class="module-card card-dark p-8 text-center group"><div class="icon-box w-20 h-20 mx-auto rounded-2xl flex items-center justify-center mb-5 bg-gradient-to-br from-emerald-400 to-green-600 shadow-lg"><i class="fa-solid fa-file-prescription text-white text-3xl"></i></div><h3 class="text-2xl font-bold mb-2">Mis Recetas</h3><p class="text-zinc-400 text-sm">Ver recetas emitidas por el médico</p></button>
+                <button onclick="switchView('patient-agenda-view', document.getElementById('nav-pat-agenda'))" class="module-card card-dark p-8 text-center group"><div class="icon-box w-20 h-20 mx-auto rounded-2xl flex items-center justify-center mb-5 bg-gradient-to-br from-[#0090FF] to-blue-600 shadow-lg"><i class="fa-regular fa-calendar-check text-white text-3xl"></i></div><h3 class="text-2xl font-bold mb-2">Mis Citas</h3><p class="text-zinc-400 text-sm">Consultar agenda programada</p></button>
+            </div>
+        </div>
+
+        <div id="generator-view" class="view">
+            <h2 class="text-3xl font-bold mb-8">Generar Receta Médica</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card-dark p-6 space-y-4">
+                    <select id="gen-patient-select" onchange="fillPatientData()"><option value="">Seleccione Paciente...</option></select>
+                    <input type="text" id="gen-name" placeholder="Nombre completo">
+                    <div class="grid grid-cols-3 gap-4"><input type="number" id="gen-age" placeholder="Edad"><input type="number" id="gen-weight" placeholder="Peso (kg)"><input type="number" step="0.01" id="gen-height" placeholder="Altura (m)"></div>
+                    <select id="gen-template" onchange="loadTemplateToEditor()"><option value="">Cargar Plantilla</option></select>
+                    <textarea id="gen-content" class="h-48" placeholder="Contenido de la receta..."></textarea>
+                    <button onclick="generateAndSavePDF()" class="btn-primary w-full">Guardar y Generar PDF Cinai Medic</button>
+                </div>
+                <div class="card-dark p-8 h-[550px]"><h3 class="text-xl font-bold text-[#0090FF] mb-4">Vista Previa</h3><div class="border-b border-zinc-700 mb-4"></div><p class="text-zinc-500 text-sm">El PDF final incluirá el diseño de Cinai Medic, su logo y firma.</p></div>
+            </div>
+        </div>
+
+        <div id="profile-view" class="view card-dark p-8 max-w-4xl mx-auto">
+            <h2 class="text-3xl font-bold mb-8">Perfil Profesional</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div><label>Nombre Completo</label><input type="text" id="prof-name" class="mb-3"></div><div><label>Especialidad</label><input type="text" id="prof-spec" class="mb-3"></div><div><label>Cédula Profesional</label><input type="text" id="prof-lic" class="mb-3"></div><div><label>Teléfono de Contacto</label><input type="text" id="prof-phone" class="mb-3"></div><div class="md:col-span-2"><label>Dirección</label><input type="text" id="prof-addr" class="mb-3"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <label for="logo-file" class="block border-2 border-dashed border-zinc-700 rounded-xl p-8 text-center cursor-pointer hover:border-[#0090FF] transition-all group"><i class="fa-solid fa-arrow-up-from-bracket text-2xl text-[#0090FF] mb-2 group-hover:scale-110 transition-transform"></i><h3 class="font-bold">Logo de la Clínica</h3><p class="text-xs text-zinc-500 mt-1" id="logo-status">Haga clic para cargar</p><input type="file" id="logo-file" class="hidden" accept="image/*" onchange="uploadImageCompressed('logo')"></label>
+                <label for="sig-file" class="block border-2 border-dashed border-zinc-700 rounded-xl p-8 text-center cursor-pointer hover:border-[#0090FF] transition-all group"><i class="fa-solid fa-pen-nib text-2xl text-[#0090FF] mb-2 group-hover:scale-110 transition-transform"></i><h3 class="font-bold">Firma Digital</h3><p class="text-xs text-zinc-500 mt-1" id="sig-status">Haga clic para cargar</p><input type="file" id="sig-file" class="hidden" accept="image/*" onchange="uploadImageCompressed('signature')"></label>
+            </div>
+            <button onclick="saveProf()" class="btn-primary w-full">Actualizar Datos de Texto</button>
+        </div>
+
+        <div id="agenda-view" class="view">
+            <div class="flex justify-between items-end mb-8"><div><h2 class="text-3xl font-bold flex items-center gap-3"><i class="fa-regular fa-calendar text-[#0090FF]"></i> Agenda de Citas</h2></div><button onclick="document.getElementById('appt-modal').classList.remove('hidden')" class="btn-primary"><i class="fa-solid fa-plus"></i> Nueva Cita</button></div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="card-dark p-6 lg:col-span-2"><div class="flex justify-between items-center mb-6"><h3 class="text-xl font-bold" id="calendar-month-year">Cargando...</h3><div class="flex gap-2"><button onclick="changeMonth(-1)" class="p-2 border border-zinc-700 rounded bg-[#121212] hover:bg-zinc-800"><i class="fa-solid fa-chevron-left"></i></button><button onclick="setToday()" class="px-4 py-2 border border-zinc-700 rounded bg-[#121212] hover:bg-zinc-800 text-sm">Hoy</button><button onclick="changeMonth(1)" class="p-2 border border-zinc-700 rounded bg-[#121212] hover:bg-zinc-800"><i class="fa-solid fa-chevron-right"></i></button></div></div><div class="grid grid-cols-7 gap-2 text-center text-zinc-400 text-sm mb-3"><div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div></div><div id="calendar-grid-content" class="grid grid-cols-7 gap-2 calendar-grid"></div></div>
+                <div class="space-y-6"><div class="card-dark p-6"><h3 class="font-bold flex items-center gap-2 mb-4"><i class="fa-regular fa-clock"></i> Próximas Citas</h3><div id="appts-list" class="space-y-2 text-zinc-400 text-sm"></div></div></div>
+            </div>
+            <div id="appt-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex justify-center items-center"><div class="card-dark p-8 w-full max-w-md"><h3 class="text-xl font-bold mb-6 text-[#0090FF]">Agendar Cita</h3><select id="appt-patient" class="mb-4"><option value="">Seleccione Paciente</option></select><input type="datetime-local" id="appt-date" class="mb-4"><input type="text" id="appt-reason" placeholder="Motivo de cita" class="mb-6"><div class="flex justify-end gap-3"><button onclick="document.getElementById('appt-modal').classList.add('hidden')" class="px-4 py-2 text-zinc-400">Cancelar</button><button onclick="saveAppointment()" class="btn-primary">Guardar</button></div></div></div>
+        </div>
+
+        <div id="patient-agenda-view" class="view"><h2 class="text-3xl font-bold mb-8">Mis Próximas Citas</h2><div id="portal-agenda-list" class="space-y-4 max-w-4xl"></div></div>
+        <div id="patient-history-view" class="view"><h2 class="text-3xl font-bold mb-8">Mis Recetas Médicas</h2><div id="portal-history-list" class="space-y-4 max-w-4xl"></div></div>
+        
+        <div id="patients-view" class="view"><h2 class="text-3xl font-bold mb-8">Pacientes</h2><div class="grid grid-cols-1 md:grid-cols-3 gap-8"><div class="card-dark p-6"><h3 class="font-bold mb-4">Nuevo Paciente</h3><input type="text" id="pat-name" placeholder="Nombre" class="mb-3"><input type="email" id="pat-email" placeholder="Correo (Opcional)" class="mb-3"><input type="text" id="pat-phone" placeholder="Teléfono" class="mb-4"><button onclick="savePatient()" class="btn-primary w-full">Guardar</button></div><div class="md:col-span-2 card-dark p-6"><h3 class="font-bold mb-4">Directorio</h3><div id="patients-list" class="space-y-2 max-h-[500px] overflow-y-auto"></div></div></div></div>
+        <div id="history-view" class="view"><h2 class="text-3xl font-bold mb-8">Historial Global</h2><div id="history-list" class="space-y-4 max-w-4xl"></div></div>
+        <div id="templates-view" class="view"><h2 class="text-3xl font-bold mb-8">Plantillas</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-8"><div class="card-dark p-6"><input type="text" id="tpl-name" placeholder="Nombre" class="mb-3"><textarea id="tpl-content" class="h-32 mb-4"></textarea><button onclick="saveTpl()" class="btn-primary w-full">Guardar</button></div><div class="card-dark p-6"><h3 class="font-bold mb-4">Guardadas</h3><div id="tpls-list" class="space-y-2"></div></div></div></div>
+    </div>
+
+    <script>
+        let currentUser = null; let patients = [], templates = []; let profileUrls = { logo: null, signature: null }; 
+        let currentCalDate = new Date(); 
+        function renderCalendar() {
+            const year = currentCalDate.getFullYear(); const month = currentCalDate.getMonth(); const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]; document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`; const firstDay = new Date(year, month, 1).getDay(); const daysInMonth = new Date(year, month + 1, 0).getDate(); const daysInPrevMonth = new Date(year, month, 0).getDate(); let html = ''; for(let i=firstDay-1; i>=0; i--) html += `<div class="opacity-30">${daysInPrevMonth - i}</div>`; let today = new Date(); for(let i=1; i<=daysInMonth; i++) { if(year === today.getFullYear() && month === today.getMonth() && i === today.getDate()) html += `<div class="border-[#0090FF] text-[#0090FF] font-bold">${i}</div>`; else html += `<div>${i}</div>`; } document.getElementById('calendar-grid-content').innerHTML = html;
+        }
+        function changeMonth(offset) { currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); } function setToday() { currentCalDate = new Date(); renderCalendar(); } document.addEventListener("DOMContentLoaded", renderCalendar);
+
+        function switchView(id, navElement = null) { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); if(navElement) { document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active-nav')); navElement.classList.add('active-nav'); } if (id !== 'login-view' && currentUser) loadData(); }
+
+        async function handleLogin() {
+            document.getElementById('login-error').classList.add('hidden');
+            try {
+                const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email: document.getElementById('login-email').value, password: document.getElementById('login-password').value}) });
+                if(!res.ok) throw new Error(); currentUser = await res.json();
+                document.getElementById('login-view').classList.remove('active'); document.getElementById('main-nav').classList.remove('hidden'); document.getElementById('app-container').classList.remove('hidden'); document.getElementById('welcome-msg').innerText = `Bienvenido, ${currentUser.full_name}`; 
+                if(currentUser.role === 'patient') { document.getElementById('dash-title').innerText = "Portal del Paciente"; document.getElementById('doctor-menu').classList.add('hidden'); document.getElementById('nav-doctor-links').classList.add('hidden'); document.getElementById('nav-doctor-links').classList.remove('md:flex'); document.getElementById('patient-menu').classList.remove('hidden'); document.getElementById('nav-patient-links').classList.remove('hidden'); document.getElementById('nav-patient-links').classList.add('md:flex'); switchView('home-view', document.getElementById('nav-pat-inicio')); } else { document.getElementById('dash-title').innerText = "Cinai Medic"; document.getElementById('patient-menu').classList.add('hidden'); document.getElementById('nav-patient-links').classList.add('hidden'); document.getElementById('nav-patient-links').classList.remove('md:flex'); document.getElementById('doctor-menu').classList.remove('hidden'); document.getElementById('nav-doctor-links').classList.remove('hidden'); document.getElementById('nav-doctor-links').classList.add('md:flex'); switchView('home-view', document.getElementById('nav-doc-inicio')); }
+            } catch(e) { document.getElementById('login-error').classList.remove('hidden'); }
+        }
+
+        function logout() { currentUser = null; document.getElementById('login-email').value=''; document.getElementById('login-password').value=''; document.getElementById('main-nav').classList.add('hidden'); document.getElementById('app-container').classList.add('hidden'); switchView('login-view'); }
+
+        async function loadData() {
+            if(currentUser.role === 'patient') {
+                let consRes = await fetch(`/api/portal/consultations/${currentUser.patient_id}`); let cons = await consRes.json(); document.getElementById('portal-history-list').innerHTML = cons.map(c => `<div class="card-dark p-6 border-l-4 border-emerald-500"><div class="flex justify-between mb-2"><h4 class="font-bold text-white">${c.doctor_name}</h4><span class="text-xs text-zinc-400 bg-zinc-900 px-2 py-1 rounded">${new Date(c.date).toLocaleDateString()}</span></div><p class="text-sm text-zinc-300 pl-4 whitespace-pre-wrap">${c.recipe_content}</p></div>`).join('');
+                let apptRes = await fetch(`/api/portal/appointments/${currentUser.patient_id}`); let appts = await apptRes.json(); document.getElementById('portal-agenda-list').innerHTML = appts.map(a => `<div class="card-dark p-6 border-l-4 border-[#0090FF]"><h4 class="font-bold text-[#0090FF] text-xl mb-1">${new Date(a.date_time).toLocaleString()}</h4><p class="text-sm text-zinc-400">Motivo: ${a.reason}</p></div>`).join(''); return;
+            }
+            const uid = currentUser.user_id;
+            let profRes = await fetch(`/api/profile/${uid}`); let prof = await profRes.json();
+            document.getElementById('prof-name').value = prof.full_name; document.getElementById('prof-spec').value = prof.specialty; document.getElementById('prof-lic').value = prof.license_number; document.getElementById('prof-phone').value = prof.phone; document.getElementById('prof-addr').value = prof.clinic_address;
+            profileUrls.logo = prof.logo_url; profileUrls.signature = prof.signature_url; 
+            if(prof.logo_url) { document.getElementById('logo-status').innerText = "Logo cargado ✓"; document.getElementById('logo-status').style.color = "#10b981"; } if(prof.signature_url) { document.getElementById('sig-status').innerText = "Firma cargada ✓"; document.getElementById('sig-status').style.color = "#10b981"; }
+            let patRes = await fetch(`/api/patients/${uid}`); patients = await patRes.json(); let popts = `<option value="">Seleccione Paciente...</option>` + patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join(''); document.getElementById('gen-patient-select').innerHTML = popts; document.getElementById('appt-patient').innerHTML = popts; document.getElementById('patients-list').innerHTML = patients.map(p=>`<div class="card-dark p-3 text-sm flex justify-between"><b>${p.name}</b> <span class="text-zinc-500">${p.email}</span></div>`).join('');
+            let tplRes = await fetch(`/api/templates/${uid}`); templates = await tplRes.json(); document.getElementById('gen-template').innerHTML = `<option value="">Opcional: Cargar Plantilla</option>` + templates.map(t=>`<option value="${t.id}">${t.name}</option>`).join(''); document.getElementById('tpls-list').innerHTML = templates.map(t=>`<div class="card-dark p-3 text-sm"><b>${t.name}</b></div>`).join('');
+            let consRes = await fetch(`/api/consultations/${uid}`); let history = await consRes.json(); document.getElementById('history-list').innerHTML = history.map(h => `<div class="card-dark p-4 flex justify-between items-center hover:border-zinc-600"><div><h4 class="font-bold text-[#0090FF]">${h.patient_name}</h4><p class="text-sm text-zinc-400 mt-1 truncate max-w-lg">${h.recipe_content}</p></div><span class="text-xs text-zinc-500 bg-zinc-900 px-2 py-1 rounded">${new Date(h.date).toLocaleDateString()}</span></div>`).join('');
+            let aRes = await fetch(`/api/appointments/${uid}`); let agnd = await aRes.json(); let apptsHtml = agnd.map(a => `<div class="border-l-4 border-[#0090FF] pl-4 py-2 bg-[#121212] rounded-r-lg mb-2"><p class="font-bold text-white text-sm">${a.patient_name}</p><p class="text-xs text-zinc-400 mt-1">${a.reason}</p><p class="text-xs text-[#0090FF] mt-1 font-mono">${new Date(a.date_time).toLocaleString()}</p></div>`).join(''); document.getElementById('appts-list').innerHTML = apptsHtml || "No hay citas próximas";
+        }
+
+        function uploadImageCompressed(type) {
+            let fileInput = document.getElementById(type === 'logo' ? 'logo-file' : 'sig-file'); if(fileInput.files.length === 0) return;
+            let statusText = document.getElementById(type === 'logo' ? 'logo-status' : 'sig-status'); statusText.innerText = "Procesando..."; statusText.style.color = "#0090FF";
+            let file = fileInput.files; let reader = new FileReader();
+            reader.onload = function(event) {
+                let img = new Image(); img.onload = async function() {
+                    let canvas = document.createElement('canvas'); let MAX_WIDTH = 400; let scale = MAX_WIDTH / img.width; if (scale > 1) scale = 1; canvas.width = img.width * scale; canvas.height = img.height * scale; let ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); let compressedBase64 = canvas.toDataURL('image/png', 0.8);
+                    let res = await fetch(`/api/profile/${currentUser.user_id}/upload-${type}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image_b64: compressedBase64 }) });
+                    if(res.ok) { if(type === 'logo') { profileUrls.logo = compressedBase64; statusText.innerText = "Logo guardado ✓"; } else { profileUrls.signature = compressedBase64; statusText.innerText = "Firma guardada ✓"; } statusText.style.color = "#10b981"; } else { statusText.innerText = "Error."; statusText.style.color = "#ef4444"; } fileInput.value = ""; 
+                }; img.src = event.target.result;
+            }; reader.readAsDataURL(file);
+        }
+
+        function getBase64Image(url) { return new Promise((resolve, reject) => { if(!url) { resolve(null); return; } if(url.startsWith('data:')) { resolve(url); return; } let img = new Image(); img.crossOrigin = 'Anonymous'; img.onload = () => { let canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height; let ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0); resolve(canvas.toDataURL('image/png')); }; img.onerror = () => resolve(null); img.src = url; }); }
+        function fillPatientData() { let p = patients.find(x => x.id == document.getElementById('gen-patient-select').value); if(p) { document.getElementById('gen-name').value = p.name; document.getElementById('gen-age').value = p.age; document.getElementById('gen-height').value = p.height; } }
+        function loadTemplateToEditor() { let t = templates.find(tpl=>tpl.id==document.getElementById('gen-template').value); if(t) { document.getElementById('gen-content').value = t.content_payload.replace(/\\n/g, '\n'); } }
+        async function saveProf() { await fetch(`/api/profile/${currentUser.user_id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({full_name: document.getElementById('prof-name').value, specialty: document.getElementById('prof-spec').value, license_number: document.getElementById('prof-lic').value, phone: document.getElementById('prof-phone').value, clinic_address: document.getElementById('prof-addr').value})}); alert("Datos guardados"); loadData(); }
+        async function savePatient() { let name = document.getElementById('pat-name').value; let email = document.getElementById('pat-email').value; let phone = document.getElementById('pat-phone').value; if(!name) return alert("Obligatorio"); if(!email) email = name.replace(/\s/g, '').toLowerCase() + Math.floor(Math.random() * 10000) + "@correo.com"; let res = await fetch(`/api/patients/${currentUser.user_id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name: name, email: email, phone: phone, age: 0, sex: ""})}); if(res.ok) { document.getElementById('pat-name').value = ''; document.getElementById('pat-email').value = ''; document.getElementById('pat-phone').value = ''; loadData(); } else { alert("Correo en uso."); } }
+        async function saveTpl() { await fetch(`/api/templates/${currentUser.user_id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name: document.getElementById('tpl-name').value, content_payload: document.getElementById('tpl-content').value})}); loadData(); }
+        async function saveAppointment() { await fetch(`/api/appointments/${currentUser.user_id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({patient_id: document.getElementById('appt-patient').value, date_time: document.getElementById('appt-date').value, reason: document.getElementById('appt-reason').value})}); document.getElementById('appt-modal').classList.add('hidden'); loadData(); }
+
+        async function generateAndSavePDF() {
+            let name = document.getElementById('gen-name').value; let content = document.getElementById('gen-content').value; let age = document.getElementById('gen-age').value || "___"; let weight = document.getElementById('gen-weight').value || "___"; let height = document.getElementById('gen-height').value || "___"; let pId = document.getElementById('gen-patient-select').value;
+            if(!name || !content) return alert("Nombre y contenido obligatorios.");
+            if(!pId) { await fetch(`/api/patients/${currentUser.user_id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name: name, email: name.replace(/\s/g, '').toLowerCase()+Math.floor(Math.random()*10000)+"@correo.com", phone: "", age: parseInt(age)||0, sex: "", height: parseFloat(height)||0})}); let patRes = await fetch(`/api/patients/${currentUser.user_id}`); patients = await patRes.json(); pId = patients.find(p => p.name === name).id; }
+            await fetch(`/api/consultations/${currentUser.user_id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({patient_id: pId, recipe_content: content})});
+            
+            const { jsPDF } = window.jspdf; const doc = new jsPDF(); 
+            let logoB64 = await getBase64Image(profileUrls.logo); let sigB64 = await getBase64Image(profileUrls.signature);
+
+            if(logoB64) { doc.addImage(logoB64, 'PNG', 15, 10, 30, 30); } else { doc.setFillColor(0, 144, 255); doc.circle(30, 25, 10, 'F'); }
+            doc.setFont("helvetica", "bold"); doc.setFontSize(24); doc.setTextColor(0, 144, 255); doc.text("CINAI MEDIC", 50, 25);
+            doc.setFontSize(12); doc.setTextColor(100, 100, 100); doc.text("RECETARIOS MÉDICOS", 50, 32);
+            doc.setDrawColor(0, 144, 255); doc.setLineWidth(0.5); doc.line(15, 45, 195, 45);
+
+            doc.setFontSize(10); doc.setTextColor(50, 50, 50); doc.text(document.getElementById('prof-name').value, 15, 55); doc.setFont("helvetica", "normal"); doc.text(document.getElementById('prof-spec').value, 15, 60); doc.text("Cédula: " + document.getElementById('prof-lic').value, 15, 65); doc.text("Tel: " + document.getElementById('prof-phone').value, 15, 70); doc.text(document.getElementById('prof-addr').value, 15, 75);
+            doc.setFont("helvetica", "bold"); doc.text("FECHA: " + new Date().toLocaleDateString(), 140, 55); doc.text("EDAD: " + age + " años", 140, 60); doc.text("PESO: " + weight + " kg", 140, 65); doc.text("ALTURA: " + height + " m", 140, 70); doc.text("PACIENTE: " + name, 140, 75);
+
+            doc.setFontSize(14); doc.setTextColor(0, 144, 255); doc.text("Rx", 15, 95);
+            doc.setFontSize(11); doc.setTextColor(0, 0, 0); doc.setFont("helvetica", "normal"); doc.text(doc.splitTextToSize(content, 170), 15, 105);
+
+            let footerY = 260; doc.setDrawColor(0, 144, 255); doc.line(15, footerY - 5, 195, footerY - 5);
+            if(sigB64) { doc.addImage(sigB64, 'PNG', 130, footerY - 35, 40, 20); }
+            doc.setDrawColor(0,0,0); doc.line(130, footerY + 10, 180, footerY + 10);
+            doc.setFontSize(10); doc.text(document.getElementById('prof-name').value, 155, footerY + 15, null, null, "center");
+            doc.setFontSize(8); doc.setTextColor(150, 150, 150); doc.text("Documento generado por Cinai Medic Portal", 105, footerY + 25, null, null, "center");
+
+            doc.save(`Receta_${name.replace(/\s/g, '_')}.pdf`); switchView('home-view', document.getElementById('nav-doc-inicio'));
+        }
+    </script>
+</body>
+</html>
